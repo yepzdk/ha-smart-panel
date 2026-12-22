@@ -60,8 +60,13 @@ def async_setup_panel_entities(
 
     @callback
     def _async_add_panel(subentry_id: str) -> None:
+        panel = entry.runtime_data.panels[subentry_id]
         async_add_entities(
-            create_entities(entry, entry.runtime_data.panels[subentry_id]),
+            [
+                entity
+                for entity in create_entities(entry, panel)
+                if panel.has_entity(entity.translation_key)
+            ],
             config_subentry_id=subentry_id,
         )
 

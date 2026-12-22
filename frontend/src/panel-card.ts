@@ -127,6 +127,7 @@ export class SmartPanelCard extends LitElement {
   protected override render() {
     const panel = this.panel;
     const status = this._status;
+    const android = panel.platform !== "linux";
     return html`
       <article class="card" aria-labelledby="name">
         <div class="card-header">
@@ -136,11 +137,11 @@ export class SmartPanelCard extends LitElement {
             <p class="secondary">
               ${this._renderLastSeen()}${status
                 ? html`<span class="separator" aria-hidden="true"> · </span>${t(
-                      "device_details",
+                      android ? "device_details" : "device_details_linux",
                       {
                         manufacturer: status.manufacturer,
                         model: status.model,
-                        version: status.android_version,
+                        version: (android ? status.android_version : status.os_version) ?? "",
                       },
                     )}`
                 : nothing}
@@ -167,8 +168,11 @@ export class SmartPanelCard extends LitElement {
                 <span class="message">${t("waiting_report")}</span>
               </div>`}
           ${this._renderScreen(status)} ${this._renderBrightness(status)}
-          ${this._renderAutoBrightness(status)} ${this._renderMaintenance(status)}
-          ${this._renderPanelApp(status)} ${this._renderHaApp(status)}
+          ${android
+            ? html`${this._renderAutoBrightness(status)}
+              ${this._renderMaintenance(status)} ${this._renderPanelApp(status)}
+              ${this._renderHaApp(status)}`
+            : nothing}
         </div>
 
         <div class="card-actions">
@@ -184,13 +188,15 @@ export class SmartPanelCard extends LitElement {
           <div class="more-content">
             ${this._renderOpenPage()}
             <div class="danger-actions">
-              <button
-                class="btn plain danger small"
-                type="button"
-                @click=${() => this._openDialog("factory_reset")}
-              >
-                ${t("factory_reset")}
-              </button>
+              ${android
+                ? html`<button
+                    class="btn plain danger small"
+                    type="button"
+                    @click=${() => this._openDialog("factory_reset")}
+                  >
+                    ${t("factory_reset")}
+                  </button>`
+                : nothing}
               <button
                 class="btn plain small"
                 type="button"
@@ -297,7 +303,8 @@ export class SmartPanelCard extends LitElement {
         ? t("state_off")
         : t("state_on")
       : t("state_unknown");
-    const muted = this.screenOffDisabled;
+    // The reason is a bug in the Android app; a Linux panel does not have it.
+    const muted = this.panel.platform === "linux" ? null : this.screenOffDisabled;
     // While muted the switch can only turn a screen that is off back on.
     const cannotTurnOff = Boolean(muted && !status?.screen_off);
     const note = muted

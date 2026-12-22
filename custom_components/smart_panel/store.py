@@ -11,9 +11,9 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_REF, DOMAIN
+from .const import CONF_REF, DOMAIN, PLATFORM_ANDROID
 from .models import Panel, StoredReport
-from .panels import REPORT_SCHEMA
+from .panels import validate_report
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,8 +39,8 @@ class ReportStore:
         # write cleans it up.
         self.needs_rewrite = False
 
-    async def async_load(self) -> dict[str, StoredReport]:
-        """Return the stored reports by ref.
+    async def async_load(self, platforms: Mapping[str, str]) -> dict[str, StoredReport]:
+        """Return the stored reports by ref; platforms gives each panel's platform.
 
         Data that cannot be read is ignored with a warning; the panels then
         start without a report, as they did before reports were stored.
@@ -61,7 +61,9 @@ class ReportStore:
         reports: dict[str, StoredReport] = {}
         for ref, item in data.items():
             try:
-                reports[ref] = _parse_report(ref, item)
+                reports[ref] = _parse_report(
+                    ref, platforms.get(ref, PLATFORM_ANDROID), item
+                )
             except (vol.Invalid, ValueError, TypeError, KeyError) as err:
                 _LOGGER.warning("Ignoring the stored report of panel %s: %s", ref, err)
                 self.needs_rewrite = True
@@ -90,9 +92,9 @@ class ReportStore:
         await self._store.async_remove()
 
 
-def _parse_report(ref: str, item: Any) -> StoredReport:
+def _parse_report(ref: str, platform: str, item: Any) -> StoredReport:
     """Return a stored report after checking it like a received one."""
-    status = REPORT_SCHEMA({**item[STATUS], CONF_REF: ref})
+    status = validate_report(platform, {**item[STATUS], CONF_REF: ref})
     del status[CONF_REF]
     received = dt_util.parse_datetime(item[RECEIVED])
     if received is None or received.tzinfo is None:

@@ -23,17 +23,22 @@ from .commands import async_link, async_unlink
 from .const import (
     CONF_HA_URL,
     CONF_MOBILE_APP_ENTRY_ID,
+    CONF_PLATFORM,
     CONF_REF,
     CONF_WEBHOOK_ID,
     DOMAIN,
     LINK_RETRY_INTERVAL,
+    LINUX_AGENT_APP_ID,
     MINIMAL_APP_VERSION_SUFFIX,
+    MOBILE_APP_APP_ID,
     MOBILE_APP_APP_VERSION,
     MOBILE_APP_DEVICE_ID,
     MOBILE_APP_DEVICE_NAME,
     MOBILE_APP_DOMAIN,
     MOBILE_APP_MODEL,
     ONLINE_TIMEOUT,
+    PLATFORM_ANDROID,
+    PLATFORM_LINUX,
     REF_PATTERN,
     SIGNAL_PANELS_CHANGED,
     SUBENTRY_TYPE_PANEL,
@@ -61,25 +66,45 @@ def _strict_bool(value: Any) -> bool:
     return value
 
 
-REPORT_SCHEMA = vol.Schema(
-    {
-        vol.Required("ref"): vol.All(str, vol.Match(REF_PATTERN)),
-        vol.Required("event"): str,
-        vol.Required("app_version"): str,
-        vol.Required("app_version_code"): _strict_int,
-        vol.Required("ha_app_version"): vol.Any(None, str),
-        vol.Required("maintenance"): _strict_bool,
-        vol.Required("screen_off"): _strict_bool,
-        # Null when the setting is missing; above 255 on OEMs with a wider scale.
-        vol.Required("brightness"): vol.Any(None, _strict_int),
-        vol.Required("brightness_auto"): _strict_bool,
-        vol.Required("manufacturer"): str,
-        vol.Required("model"): str,
-        vol.Required("android_version"): str,
-        vol.Required("sdk"): _strict_int,
-    },
-    extra=vol.REMOVE_EXTRA,
-)
+_COMMON_FIELDS = {
+    vol.Required("ref"): vol.All(str, vol.Match(REF_PATTERN)),
+    vol.Required("event"): str,
+    vol.Required("app_version"): str,
+    vol.Required("screen_off"): _strict_bool,
+    # Null when the setting is missing; above 255 on OEMs with a wider scale.
+    vol.Required("brightness"): vol.Any(None, _strict_int),
+    vol.Required("manufacturer"): str,
+    vol.Required("model"): str,
+}
+_REPORT_SCHEMAS = {
+    PLATFORM_ANDROID: vol.Schema(
+        {
+            **_COMMON_FIELDS,
+            vol.Required("app_version_code"): _strict_int,
+            vol.Required("ha_app_version"): vol.Any(None, str),
+            vol.Required("maintenance"): _strict_bool,
+            vol.Required("brightness_auto"): _strict_bool,
+            vol.Required("android_version"): str,
+            vol.Required("sdk"): _strict_int,
+        },
+        extra=vol.REMOVE_EXTRA,
+    ),
+    PLATFORM_LINUX: vol.Schema(
+        {
+            **_COMMON_FIELDS,
+            vol.Required("os_version"): str,
+        },
+        extra=vol.REMOVE_EXTRA,
+    ),
+}
+
+
+def validate_report(platform: str, body: Any) -> dict[str, Any]:
+    """Return the known fields of a report from a panel of this platform.
+
+    Raises vol.Invalid when a field is missing or has the wrong type.
+    """
+    return _REPORT_SCHEMAS[platform](body)
 
 
 @callback
@@ -110,6 +135,14 @@ def _panel_subentries(entry: ConfigEntry) -> dict[str, ConfigSubentry]:
     }
 
 
+def panel_platforms(entry: ConfigEntry) -> dict[str, str]:
+    """Return the platform of every panel of the entry by ref."""
+    return {
+        subentry.data[CONF_REF]: subentry.data.get(CONF_PLATFORM, PLATFORM_ANDROID)
+        for subentry in _panel_subentries(entry).values()
+    }
+
+
 @callback
 def async_candidates(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, Any]]:
     """Return mobile_app registrations that are not panels yet, likely panels first."""
@@ -128,6 +161,9 @@ def async_candidates(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, 
         ):
             continue
         app_version = mobile_app_entry.data.get(MOBILE_APP_APP_VERSION) or ""
+        likely_panel = _is_linux_agent(mobile_app_entry) or app_version.endswith(
+            MINIMAL_APP_VERSION_SUFFIX
+        )
         candidates.append(
             {
                 "mobile_app_entry_id": mobile_app_entry.entry_id,
@@ -135,7 +171,7 @@ def async_candidates(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, 
                 or mobile_app_entry.title,
                 "app_version": app_version,
                 "model": mobile_app_entry.data.get(MOBILE_APP_MODEL) or "",
-                "likely_panel": app_version.endswith(MINIMAL_APP_VERSION_SUFFIX),
+                "likely_panel": likely_panel,
             }
         )
     candidates.sort(
@@ -144,17 +180,21 @@ def async_candidates(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, 
     return candidates
 
 
+def _is_linux_agent(mobile_app_entry: ConfigEntry) -> bool:
+    """Return whether the registration was made by the Linux agent."""
+    return mobile_app_entry.data.get(MOBILE_APP_APP_ID) == LINUX_AGENT_APP_ID
+
+
 def panel_subentry_values(
     mobile_app_entry: ConfigEntry,
 ) -> tuple[str, str, dict[str, str]]:
     """Return title, unique id and data of the panel subentry for a registration."""
     ref = ref_for_device_id(mobile_app_entry.data[MOBILE_APP_DEVICE_ID])
     title = mobile_app_entry.data.get(MOBILE_APP_DEVICE_NAME) or mobile_app_entry.title
-    return (
-        title,
-        ref,
-        {CONF_REF: ref, CONF_MOBILE_APP_ENTRY_ID: mobile_app_entry.entry_id},
-    )
+    data = {CONF_REF: ref, CONF_MOBILE_APP_ENTRY_ID: mobile_app_entry.entry_id}
+    if _is_linux_agent(mobile_app_entry):
+        data[CONF_PLATFORM] = PLATFORM_LINUX
+    return title, ref, data
 
 
 @callback

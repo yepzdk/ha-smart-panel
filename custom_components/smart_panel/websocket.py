@@ -25,6 +25,7 @@ from .const import (
     CONF_WIFI_SSID,
     DOMAIN,
     ENTITY_KEYS,
+    PLATFORM_ANDROID,
     SIGNAL_PANELS_CHANGED,
     SUBENTRY_TYPE_PANEL,
     WIFI_SECURITY_TYPES,
@@ -147,16 +148,21 @@ def _async_panels_payload(hass: HomeAssistant) -> dict[str, Any]:
             {
                 "panel_id": panel.subentry_id,
                 "name": panel.title,
+                "platform": panel.platform,
                 "device_id": device.id if device else None,
                 "online": panel.online,
                 "last_seen": panel.last_seen.isoformat() if panel.last_seen else None,
                 "status": panel.status,
-                "latest_app_version": latest,
+                # The lookup is for the Android panel app.
+                "latest_app_version": latest
+                if panel.platform == PLATFORM_ANDROID
+                else None,
                 "entities": {
                     key: entity_registry.async_get_entity_id(
                         platform, DOMAIN, f"{panel.ref}_{key}"
                     )
                     for platform, key in ENTITY_KEYS
+                    if panel.has_entity(key)
                 },
             }
         )

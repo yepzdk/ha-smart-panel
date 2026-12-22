@@ -1,0 +1,4 @@
+# The agent runs on the system Python of the panel (3.13 on Debian 13), which
+# is older than the one Home Assistant uses.
+extend = "../pyproject.toml"
+target-version = "py313"

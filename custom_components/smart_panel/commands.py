@@ -28,6 +28,8 @@ from .const import (
     DPC_PACKAGE,
     MOBILE_APP_DEVICE_ID,
     MOBILE_APP_DOMAIN,
+    PLATFORM_ANDROID,
+    PLATFORM_LINUX,
     SCREEN_OFF_DISABLED,
     SCREEN_OFF_ISSUE_URL,
 )
@@ -88,6 +90,18 @@ _SIMPLE_COMMANDS = {
     COMMAND_UPDATE_PANEL_APP: ACTION_UPDATE_PANEL,
     COMMAND_UPDATE_HA_APP: ACTION_UPDATE_HA,
 }
+
+# What the Linux agent can do; the other commands are about Android.
+_LINUX_COMMANDS = frozenset(
+    {
+        COMMAND_SCREEN_ON,
+        COMMAND_SCREEN_OFF,
+        COMMAND_BRIGHTNESS,
+        COMMAND_NAVIGATE,
+        COMMAND_RELOAD,
+        COMMAND_RESTART,
+    }
+)
 
 FACTORY_RESET_CONFIRMATION = "wipe"
 BRIGHTNESS_AUTO = "auto"
@@ -211,7 +225,17 @@ async def async_run_command(
     Raises ServiceValidationError for invalid input and HomeAssistantError when
     the command could not be sent.
     """
-    if command == COMMAND_SCREEN_OFF and SCREEN_OFF_DISABLED:
+    if panel.platform == PLATFORM_LINUX and command not in _LINUX_COMMANDS:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="not_supported",
+            translation_placeholders={"panel": panel.title},
+        )
+    if (
+        command == COMMAND_SCREEN_OFF
+        and SCREEN_OFF_DISABLED
+        and panel.platform == PLATFORM_ANDROID
+    ):
         raise ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key="screen_off_disabled",
@@ -289,7 +313,7 @@ async def async_link(hass: HomeAssistant, panel: Panel, status_url: str) -> None
     """Tell the panel its ref and where to report.
 
     After a successful LINK the Companion app is also told to keep its
-    websocket connected at all times. A failure there is only logged: the
+    websocket connected at all times; the Linux agent always does. A failure there is only logged: the
     panel is linked, and the next LINK tries again.
     """
     await async_send_action(
@@ -298,6 +322,8 @@ async def async_link(hass: HomeAssistant, panel: Panel, status_url: str) -> None
         ACTION_LINK,
         [Extra("ref", panel.ref), Extra("url", status_url)],
     )
+    if panel.platform != PLATFORM_ANDROID:
+        return
     try:
         await _async_notify(
             hass, panel, PERSISTENT_CONNECTION_MESSAGE, PERSISTENT_CONNECTION_DATA

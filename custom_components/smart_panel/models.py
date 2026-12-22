@@ -10,7 +10,15 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import CALLBACK_TYPE
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_MOBILE_APP_ENTRY_ID, CONF_REF, ONLINE_TIMEOUT
+from .const import (
+    CONF_MOBILE_APP_ENTRY_ID,
+    CONF_PLATFORM,
+    CONF_REF,
+    LINUX_ENTITY_KEYS,
+    ONLINE_TIMEOUT,
+    PLATFORM_ANDROID,
+    PLATFORM_LINUX,
+)
 
 if TYPE_CHECKING:
     from .coordinator import LatestReleaseCoordinator
@@ -35,6 +43,7 @@ class Panel:
     ref: str
     mobile_app_entry_id: str
     title: str
+    platform: str = PLATFORM_ANDROID
     status: dict[str, Any] | None = None
     last_seen: datetime | None = None
     cancel_offline_timer: CALLBACK_TYPE | None = field(default=None, repr=False)
@@ -49,7 +58,12 @@ class Panel:
             ref=subentry.data[CONF_REF],
             mobile_app_entry_id=subentry.data[CONF_MOBILE_APP_ENTRY_ID],
             title=subentry.title,
+            platform=subentry.data.get(CONF_PLATFORM, PLATFORM_ANDROID),
         )
+
+    def has_entity(self, key: str | None) -> bool:
+        """Return whether the panel's platform has the entity with this key."""
+        return self.platform != PLATFORM_LINUX or key in LINUX_ENTITY_KEYS
 
     @property
     def online(self) -> bool:

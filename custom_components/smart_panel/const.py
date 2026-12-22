@@ -22,16 +22,23 @@ DEFAULT_WIFI_SECURITY: Final = "WPA"
 SUBENTRY_TYPE_PANEL: Final = "panel"
 CONF_REF: Final = "ref"
 CONF_MOBILE_APP_ENTRY_ID: Final = "mobile_app_entry_id"
+# What the panel runs. Absent in the subentry data means Android.
+CONF_PLATFORM: Final = "platform"
+PLATFORM_ANDROID: Final = "android"
+PLATFORM_LINUX: Final = "linux"
 REF_PATTERN: Final = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 # mobile_app config entry data keys.
 MOBILE_APP_DOMAIN: Final = "mobile_app"
+MOBILE_APP_APP_ID: Final = "app_id"
 MOBILE_APP_APP_VERSION: Final = "app_version"
 MOBILE_APP_DEVICE_ID: Final = "device_id"
 MOBILE_APP_DEVICE_NAME: Final = "device_name"
 MOBILE_APP_MODEL: Final = "model"
 MOBILE_APP_WEBHOOK_ID: Final = "webhook_id"
 MINIMAL_APP_VERSION_SUFFIX: Final = "-minimal"
+# App id the Linux agent (agent/ in this repository) registers with.
+LINUX_AGENT_APP_ID: Final = "dk.yepzdk.smart_panel_agent"
 
 # DPC (device-owner app on the panel).
 DPC_PACKAGE: Final = "dk.yepzdk.hapanel"
@@ -93,6 +100,19 @@ ENTITY_KEYS: Final = (
     ("binary_sensor", KEY_CONNECTIVITY),
     ("sensor", KEY_HA_APP_VERSION),
     ("sensor", KEY_LAST_SEEN),
+)
+
+# A Linux panel is a browser on a monitor: it has no light sensor, no pinned app
+# to unpin and no Android apps to update.
+LINUX_ENTITY_KEYS: Final = frozenset(
+    {
+        KEY_SCREEN,
+        KEY_BRIGHTNESS,
+        KEY_RELOAD,
+        KEY_RESTART,
+        KEY_CONNECTIVITY,
+        KEY_LAST_SEEN,
+    }
 )
 
 # Dispatcher signals.
