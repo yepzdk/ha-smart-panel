@@ -92,6 +92,26 @@ example in a vacation home, on a boat or at the office:
 - The QR code and the status address contain the webhook id, which is the
   secret that lets a panel report its status. Keep printed QR codes private.
 
+## Linux panels
+
+A monitor with a Linux computer behind it, for example a Raspberry Pi that
+runs Chromium as a kiosk, can be a panel too. The agent in `agent/` connects
+it. It needs Debian 13 or newer, a monitor with DDC/CI, and Chromium started
+with `--remote-debugging-port=9222`. Chromium listens on the computer itself
+only.
+
+1. Log in to Home Assistant as the user the panel should use, and create a
+   long-lived access token on the profile page, under *Security*.
+2. Copy `agent/` to the computer and run `sudo ./install.sh`.
+3. Set `HA_URL` and `START_PATH` in `/etc/smart-panel-agent/agent.env`, and
+   put the token in `/etc/smart-panel-agent/token` (mode 600). Run
+   `sudo ./install.sh` again. It also updates the agent.
+4. On the **Manage** tab, choose **Add panel** and pick the computer.
+
+A Linux panel has the Screen, Brightness, Reload, Restart, Connectivity and
+Last seen entities, and `smart_panel.navigate`. Turning its screen off works.
+Home Assistant does not update the agent.
+
 ## Entities and actions
 
 Each panel is a device with:

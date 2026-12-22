@@ -1,0 +1,29 @@
+[Unit]
+Description=Smart Panel agent
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=panel-agent
+SupplementaryGroups=i2c
+WorkingDirectory=/opt/smart-panel-agent
+ExecStart=/usr/bin/python3 -m smart_panel_agent
+EnvironmentFile=/etc/smart-panel-agent/agent.env
+LoadCredential=token:/etc/smart-panel-agent/token
+StateDirectory=smart-panel-agent
+StateDirectoryMode=0700
+Restart=always
+RestartSec=30
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+DevicePolicy=closed
+DeviceAllow=char-i2c rw
+
+[Install]
+WantedBy=multi-user.target

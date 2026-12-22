@@ -140,6 +140,7 @@ const STRINGS = {
   last_report_at: "Last report {time}",
   never_seen: "No status report yet",
   device_details: "{manufacturer} {model}, Android {version}",
+  device_details_linux: "{manufacturer} {model}, {version}",
   waiting_report:
     "Waiting for the first status report. If none arrives, update the panel app, then select Refresh status.",
   row_screen: "Screen",

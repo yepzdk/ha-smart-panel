@@ -59,24 +59,29 @@ export interface QrCode {
   missing: string[];
 }
 
+/** A Linux panel reports `os_version` and none of the Android fields. */
 export interface PanelStatus {
   event: string;
   app_version: string;
-  app_version_code: number;
-  ha_app_version: string | null;
-  maintenance: boolean;
+  app_version_code?: number;
+  ha_app_version?: string | null;
+  maintenance?: boolean;
   screen_off: boolean;
   brightness: number | null;
-  brightness_auto: boolean;
+  brightness_auto?: boolean;
   manufacturer: string;
   model: string;
-  android_version: string;
-  sdk: number;
+  android_version?: string;
+  sdk?: number;
+  os_version?: string;
 }
+
+export type PanelPlatform = "android" | "linux";
 
 export interface Panel {
   panel_id: string;
   name: string;
+  platform: PanelPlatform;
   device_id: string;
   online: boolean;
   last_seen: string | null;

@@ -1,4 +1,4 @@
-"""The Smart Panel integration: provision and manage Android wall panels."""
+"""The Smart Panel integration: provision and manage wall panels."""
 
 from homeassistant.components import webhook
 from homeassistant.const import Platform
@@ -17,6 +17,7 @@ from .panels import (
     async_start_link_retry,
     async_sync_panels,
     async_unlink_all,
+    panel_platforms,
 )
 from .reports import make_webhook_handler
 from .services import async_setup_services
@@ -52,7 +53,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmartPanelConfigEntry) -
     """Set up Smart Panel from a config entry."""
     coordinator = LatestReleaseCoordinator(hass, entry)
     reports = ReportStore(hass)
-    stored = await reports.async_load()
+    stored = await reports.async_load(panel_platforms(entry))
     panels = async_create_panels(hass, entry, stored)
     entry.runtime_data = SmartPanelData(
         coordinator=coordinator,

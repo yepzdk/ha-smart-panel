@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.core import HomeAssistant
 
 from .models import SmartPanelConfigEntry
-from .panels import REPORT_SCHEMA, async_handle_report
+from .panels import async_handle_report, validate_report
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,12 +35,13 @@ def make_webhook_handler(entry: SmartPanelConfigEntry) -> WebhookHandler:
             return None
 
         ref = body.get("ref") if isinstance(body, dict) else None
-        if not isinstance(ref, str) or entry.runtime_data.panel_by_ref(ref) is None:
+        panel = entry.runtime_data.panel_by_ref(ref) if isinstance(ref, str) else None
+        if panel is None:
             _LOGGER.debug("Ignoring report for unknown ref %s", ref)
             return None
 
         try:
-            report = REPORT_SCHEMA(body)
+            report = validate_report(panel.platform, body)
         except vol.Invalid as err:
             _LOGGER.warning("Ignoring invalid report from panel %s: %s", ref, err)
             return None

@@ -1,0 +1,10 @@
+// Lets the Smart Panel agent restart the panel, and nothing else.
+polkit.addRule(function (action, subject) {
+  if (
+    subject.user === "panel-agent" &&
+    (action.id === "org.freedesktop.login1.reboot" ||
+      action.id === "org.freedesktop.login1.reboot-multiple-sessions")
+  ) {
+    return polkit.Result.YES;
+  }
+});
