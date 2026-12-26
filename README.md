@@ -96,7 +96,7 @@ example in a vacation home, on a boat or at the office:
 
 A monitor with a Linux computer behind it, for example a Raspberry Pi that
 runs Chromium as a kiosk, can be a panel too. The agent in `agent/` connects
-it. It needs Debian 13 or newer, a monitor with DDC/CI, and Chromium started
+it. It needs Debian 13 or newer, preferably a monitor with DDC/CI, and Chromium started
 with `--remote-debugging-port=9222`. Chromium listens on the computer itself
 only.
 
@@ -107,6 +107,11 @@ only.
    put the token in `/etc/smart-panel-agent/token` (mode 600). Run
    `sudo ./install.sh` again. It also updates the agent.
 4. On the **Manage** tab, choose **Add panel** and pick the computer.
+
+A monitor that cannot turn off or dim over DDC/CI works too. Set
+`SCREEN_POWER=page` or `SCREEN_DIMMING=page` in `agent.env`; the agent then
+makes the page itself dark. The backlight stays on. With a touch screen, the
+first touch on a screen that is off only turns it on.
 
 A Linux panel has the Screen, Brightness, Reload, Restart, Connectivity and
 Last seen entities, and `smart_panel.navigate`. Turning its screen off works.

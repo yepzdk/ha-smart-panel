@@ -37,11 +37,12 @@ class AgentError(Exception):
 
 
 class DisplayControl(Protocol):
-    """The monitor."""
+    """The screen."""
 
     async def read(self) -> DisplayState: ...
     async def set_power(self, on: bool) -> None: ...
     async def set_brightness(self, value: int) -> None: ...
+    async def touched(self) -> None: ...
 
 
 class BrowserControl(Protocol):
@@ -125,6 +126,7 @@ class Agent:
         async with asyncio.TaskGroup() as group:
             group.create_task(self._work())
             group.create_task(self._report_regularly())
+            group.create_task(self._report_touches())
             group.create_task(self._stay_connected())
 
     async def _stay_connected(self) -> None:
@@ -296,6 +298,12 @@ class Agent:
         while True:
             await self.report("periodic")
             await asyncio.sleep(REPORT_INTERVAL)
+
+    async def _report_touches(self) -> None:
+        """Tell Home Assistant when a touch turned the screen on."""
+        while True:
+            await self._display.touched()
+            await self.report("touch")
 
     async def report(self, event: str) -> None:
         """Send the panel's state to Smart Panel, once it is linked."""

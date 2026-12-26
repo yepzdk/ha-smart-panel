@@ -37,6 +37,7 @@ class FakeDisplay:
         self.brightness: int | None = 100
         self.broken = False
         self.refused = 0
+        self.touch = asyncio.Event()
 
     async def read(self) -> DisplayState:
         return DisplayState(screen_off=not self.on, brightness=self.brightness)
@@ -49,6 +50,11 @@ class FakeDisplay:
 
     async def set_brightness(self, value: int) -> None:
         self.brightness = value
+
+    async def touched(self) -> None:
+        await self.touch.wait()
+        self.touch.clear()
+        self.on = True
 
 
 class FakeBrowser:
@@ -226,6 +232,19 @@ async def test_commands_reach_the_hardware(
         f"{panel.url}/kitchen/spa",
         f"{panel.url}/kitchen/home",
     ]
+
+
+async def test_a_touch_that_wakes_the_screen_is_reported(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, panel: Panel
+) -> None:
+    """Home Assistant knows at once that the screen is on."""
+    await _add(hass, await hass_ws_client(hass))
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": SCREEN}, blocking=True
+    )
+    await _until(hass, lambda: hass.states.get(SCREEN).state == STATE_OFF)
+    panel.display.touch.set()
+    await _until(hass, lambda: hass.states.get(SCREEN).state == STATE_ON)
 
 
 async def test_android_commands_are_refused(

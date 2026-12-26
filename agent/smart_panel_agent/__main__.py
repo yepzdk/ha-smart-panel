@@ -1,6 +1,7 @@
 """Start the agent with its settings from the environment (see the service)."""
 
 import asyncio
+from contextlib import suppress
 import logging
 import os
 from pathlib import Path
@@ -12,8 +13,9 @@ import sys
 import aiohttp
 
 from .agent import Agent, AgentError, Config, StateFile
-from .browser import Browser
+from .browser import Browser, BrowserError
 from .display import Display
+from .screen import Method, Screen
 
 _MODEL_FILE = Path("/sys/firmware/devicetree/base/model")
 
@@ -53,7 +55,19 @@ async def _main() -> None:
     store = StateFile(Path(os.environ["STATE_DIRECTORY"]) / "state.json")
     async with aiohttp.ClientSession() as session:
         browser = Browser(session, int(os.environ.get("DEBUG_PORT") or 9222))
-        await Agent(_config(), store, session, Display(), browser, _reboot).run()
+        screen = Screen(
+            Display(),
+            browser,
+            power=Method(os.environ.get("SCREEN_POWER") or Method.MONITOR),
+            dimming=Method(os.environ.get("SCREEN_DIMMING") or Method.MONITOR),
+        )
+        # An agent that was killed can have left the page covered.
+        with suppress(BrowserError):
+            await browser.uncover()
+        try:
+            await Agent(_config(), store, session, screen, browser, _reboot).run()
+        finally:
+            await screen.close()
 
 
 if __name__ == "__main__":

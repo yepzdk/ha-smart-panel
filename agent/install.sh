@@ -23,6 +23,10 @@ START_PATH=/
 PANEL_NAME=
 # Chromium's --remote-debugging-port.
 DEBUG_PORT=9222
+# How to turn the screen off and how to dim it: monitor (DDC/CI), or page for a
+# monitor that cannot. A dark page leaves the backlight on.
+SCREEN_POWER=monitor
+SCREEN_DIMMING=monitor
 EOF
 fi
 
